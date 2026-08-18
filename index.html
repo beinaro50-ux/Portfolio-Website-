@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BE NARO — Film & Commercial Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0D0F;
+    --bg-soft: #101316;
+    --panel: #14171A;
+    --panel-line: #24282c;
+    --text: #F2EFE9;
+    --text-muted: #8B9096;
+    --teal: #3FA9A0;
+    --teal-dim: #2a6f69;
+    --amber: #E8934A;
+    --amber-dim: #a5652f;
+    --radius: 2px;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:var(--amber); color:#0B0D0F; }
+
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:999;
+    opacity:.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,h2,h3,.display{
+    font-family:'Bebas Neue',sans-serif;
+    letter-spacing:.03em;
+    font-weight:400;
+    line-height:.95;
+  }
+
+  .mono{ font-family:'JetBrains Mono',monospace; }
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.7rem;
+    letter-spacing:.25em;
+    text-transform:uppercase;
+    color:var(--teal);
+  }
+
+  a{ color:inherit; text-decoration:none; }
+
+  section{ padding:7rem 8vw; position:relative; }
+  @media (max-width:768px){ section{ padding:5rem 6vw; } }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:1.3rem 8vw;
+    background:linear-gradient(to bottom, rgba(11,13,15,.9), transparent);
+    pointer-events:none;
+  }
+  .topbar *{ pointer-events:auto; }
+  .brand{
+    font-family:'Bebas Neue'; font-size:1.3rem; letter-spacing:.08em;
+  }
+  .brand span{ color:var(--amber); }
+  .rec{
+    display:flex; align-items:center; gap:.5rem;
+    font-family:'JetBrains Mono'; font-size:.7rem; letter-spacing:.15em;
+    color:var(--text-muted);
+  }
+  .rec-dot{
+    width:7px; height:7px; border-radius:50%; background:#e2493f;
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100svh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding-top:6rem; padding-bottom:0;
+    position:relative;
+  }
+  .hero::before{
+    content:''; position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 30%, rgba(63,169,160,.10), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 85% 70%, rgba(232,147,74,.09), transparent 60%);
+    pointer-events:none;
+  }
+  .hero-role{ font-size:clamp(.9rem,1.4vw,1.1rem); color:var(--text-muted); margin-bottom:1rem; }
+  .hero h1{
+    font-size:clamp(3.5rem,10vw,8.5rem);
+    text-transform:uppercase;
+  }
+  .hero h1 .grade{
+    background:linear-gradient(90deg,var(--teal),var(--amber));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero-sub{
+    max-width:38ch; color:var(--text-muted); font-size:1.05rem; line-height:1.6;
+    margin-top:1.6rem;
+  }
+  .hero-cta{
+    margin-top:2.5rem; display:flex; gap:1rem; flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'JetBrains Mono'; font-size:.8rem; letter-spacing:.1em;
+    padding:.9rem 1.6rem; border:1px solid var(--panel-line);
+    display:inline-flex; align-items:center; gap:.6rem;
+    transition:border-color .25s, background .25s;
+  }
+  .btn-fill{ background:var(--amber); color:#0B0D0F; border-color:var(--amber); font-weight:600; }
+  .btn-fill:hover{ background:#f3a866; }
+  .btn-outline:hover{ border-color:var(--teal); color:var(--teal); }
+
+  /* ---------- TIMELINE NAV (signature element) ---------- */
+  .timeline-nav{
+    position:sticky; top:0; z-index:90;
+    background:rgba(16,19,22,.92);
+    backdrop-filter:blur(6px);
+    border-top:1px solid var(--panel-line);
+    border-bottom:1px solid var(--panel-line);
+  }
+  .timeline-track{
+    display:flex; overflow-x:auto; scrollbar-width:none;
+    padding:0 8vw;
+  }
+  .timeline-track::-webkit-scrollbar{ display:none; }
+  .tl-item{
+    flex:0 0 auto;
+    padding:.9rem 1.4rem;
+    border-right:1px solid var(--panel-line);
+    cursor:pointer;
+    position:relative;
+    transition:background .2s;
+  }
+  .tl-item:hover{ background:rgba(255,255,255,.03); }
+  .tl-item .tc{ font-family:'JetBrains Mono'; font-size:.65rem; color:var(--text-muted); display:block; }
+  .tl-item .lbl{ font-family:'JetBrains Mono'; font-size:.78rem; letter-spacing:.08em; margin-top:.15rem; display:block; }
+  .tl-item.active .lbl{ color:var(--amber); }
+  .tl-item::after{
+    content:''; position:absolute; bottom:0; left:0; height:2px; width:0;
+    background:var(--amber); transition:width .3s;
+  }
+  .tl-item.active::after{ width:100%; }
+  .playhead{
+    flex:0 0 auto; width:2px; background:var(--teal); align-self:stretch;
+    box-shadow:0 0 8px var(--teal);
+  }
+
+  /* ---------- SECTION HEADERS ---------- */
+  .sec-head{ margin-bottom:3.5rem; max-width:60ch; }
+  .sec-head h2{ font-size:clamp(2.2rem,5vw,3.8rem); text-transform:uppercase; margin-top:.4rem; }
+  .sec-head p{ color:var(--text-muted); margin-top:1rem; line-height:1.6; }
+
+  /* ---------- WORK GRID ---------- */
+  .work-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:1.6rem;
+  }
+  .clip{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    overflow:hidden;
+    transition:transform .35s cubic-bezier(.2,.8,.2,1), border-color .35s;
+  }
+  .clip:hover{ transform:translateY(-6px); border-color:var(--teal-dim); }
+  .frame{
+    aspect-ratio:16/9;
+    position:relative;
+    background:
+      repeating-linear-gradient(115deg, rgba(63,169,160,.16) 0px, rgba(63,169,160,.16) 2px, transparent 2px, transparent 40px),
+      linear-gradient(135deg, #1c2b2c, #241b16 60%, #1a1a1a);
+    display:flex; align-items:center; justify-content:center;
+    border-bottom:1px solid var(--panel-line);
+  }
+  .frame > div{
+    width:100%;
+  }
+  .frame::before, .frame::after{
+    content:''; position:absolute; top:0; bottom:0; width:14px;
+    background-image:radial-gradient(circle, #05070a 3px, transparent 3.2px);
+    background-size:14px 20px; opacity:.55;
+  }
+  .frame::before{ left:0; }
+  .frame::after{ right:0; }
+  .play-ico{
+    width:52px; height:52px; border-radius:50%;
+    border:1px solid rgba(242,239,233,.4);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text); opacity:.8; transition:opacity .25s, border-color .25s;
+  }
+  .clip:hover .play-ico{ opacity:1; border-color:var(--amber); color:var(--amber); }
+  .frame .placeholder-tag{
+    position:absolute; bottom:.6rem; left:1rem; font-family:'JetBrains Mono';
+    font-size:.62rem; letter-spacing:.1em; color:rgba(242,239,233,.4); text-transform:uppercase;
+  }
+  .frame iframe{
+    z-index:1;
+    border:0;
+  }
+  .frame .tc-overlay{
+    position:absolute; top:.6rem; right:1rem;
+    font-family:'JetBrains Mono'; font-size:.68rem; color:rgba(242,239,233,.55);
+  }
+  .clip-info{ padding:1.2rem 1.4rem 1.5rem; }
+  .clip-info .cat{ font-family:'JetBrains Mono'; font-size:.65rem; letter-spacing:.15em; color:var(--amber); text-transform:uppercase; }
+  .clip-info h3{ font-size:1.5rem; margin-top:.4rem; text-transform:uppercase; }
+  .clip-info p{ color:var(--text-muted); font-size:.88rem; margin-top:.4rem; }
+
+  /* ---------- ABOUT ---------- */
+  .about-wrap{
+    display:grid; grid-template-columns:.85fr 1.15fr; gap:4rem; align-items:start;
+  }
+  @media (max-width:860px){ .about-wrap{ grid-template-columns:1fr; } }
+  .headshot{
+    aspect-ratio:4/5;
+    background:linear-gradient(160deg,#1c2b2c,#20180f);
+    border:1px solid var(--panel-line);
+    position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .headshot img{
+    width:100%; height:100%; object-fit:cover;
+  }
+  .headshot span{
+    font-family:'JetBrains Mono'; font-size:.7rem; color:var(--text-muted);
+    letter-spacing:.1em; text-align:center; padding:0 2rem;
+  }
+  .headshot::after{
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(180deg, transparent 60%, rgba(0,0,0,.5));
+  }
+  .about-body p{ color:var(--text-muted); line-height:1.75; font-size:1.02rem; margin-bottom:1.2rem; }
+  .about-body strong{ color:var(--text); font-weight:600; }
+
+  .credits{ margin-top:2.5rem; }
+  .credits-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:.85rem 0; border-bottom:1px solid var(--panel-line);
+    font-family:'JetBrains Mono'; font-size:.85rem;
+  }
+  .credits-row .role{ color:var(--text-muted); }
+  .credits-row .tool{ color:var(--text); }
+
+  /* ---------- TOOLS ---------- */
+  .tools-row{
+    display:flex; flex-wrap:wrap; gap:.7rem; margin-top:1rem;
+  }
+  .tool-chip{
+    font-family:'JetBrains Mono'; font-size:.78rem;
+    padding:.5rem 1rem; border:1px solid var(--panel-line); color:var(--text-muted);
+  }
+
+  /* ---------- CONTACT ---------- */
+  .contact{
+    text-align:left; border-top:1px solid var(--panel-line);
+  }
+  .contact h2{ font-size:clamp(2.6rem,8vw,6rem); text-transform:uppercase; max-width:14ch; }
+  .contact-grid{
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:2rem;
+    margin-top:2rem;
+  }
+  .contact-links{ display:flex; flex-direction:column; gap:.6rem; }
+  .contact-links a{
+    font-family:'JetBrains Mono'; font-size:.95rem; color:var(--text-muted);
+    display:flex; align-items:center; gap:.6rem; transition:color .2s;
+  }
+  .contact-links a:hover{ color:var(--amber); }
+
+  footer{
+    padding:2rem 8vw; border-top:1px solid var(--panel-line);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem;
+    font-family:'JetBrains Mono'; font-size:.7rem; color:var(--text-muted); letter-spacing:.08em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ animation:none !important; transition:none !important; }
+  }
+
+  :focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="topbar">
+  <div class="brand">BE<span>·</span>NARO</div>
+  <div class="rec"><span class="rec-dot"></span> AVAILABLE FOR PROJECTS</div>
+</div>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <p class="hero-role mono">FILM &amp; COMMERCIAL EDITOR — BASED WORLDWIDE / REMOTE</p>
+  <h1>CUTTING<br>THE <span class="grade">FEELING</span><br>INTO FRAME</h1>
+  <p class="hero-sub">I edit narrative shorts, brand films, and commercials — building rhythm, tension, and pace out of raw footage until the story finds its shape.</p>
+  <div class="hero-cta">
+    <a href="#work" class="btn btn-fill">▶ WATCH SHOWREEL</a>
+    <a href="#contact" class="btn btn-outline">GET IN TOUCH</a>
+  </div>
+</section>
+
+<!-- TIMELINE NAV -->
+<nav class="timeline-nav" aria-label="Section navigation">
+  <div class="timeline-track">
+    <a href="#top" class="tl-item active"><span class="tc">00:00:00:00</span><span class="lbl">INTRO</span></a>
+    <div class="playhead"></div>
+    <a href="#work" class="tl-item"><span class="tc">00:00:14:12</span><span class="lbl">SELECTED WORK</span></a>
+    <a href="#about" class="tl-item"><span class="tc">00:00:38:05</span><span class="lbl">ABOUT</span></a>
+    <a href="#tools" class="tl-item"><span class="tc">00:00:52:19</span><span class="lbl">TOOLS &amp; SKILLS</span></a>
+    <a href="#contact" class="tl-item"><span class="tc">00:01:05:00</span><span class="lbl">CONTACT</span></a>
+  </div>
+</nav>
+
+<!-- WORK -->
+<section id="work">
+  <div class="sec-head">
+    <p class="eyebrow">SELECTED WORK</p>
+    <h2>The Edit Bay</h2>
+    <p>A mix of narrative shorts, brand films, and commercial spots. Replace each frame below with a thumbnail or embed and link it to the finished cut.</p>
+  </div>
+  <div class="work-grid">
+
+    <article class="clip">
+      <div class="frame" style="border:none; padding:0; position:relative;">
+        <div style="padding:56.25% 0 0 0; position:relative;">
+          <script src="https://fast.wistia.com/player.js" async></script>
+          <script src="https://fast.wistia.com/embed/dzwiyr2dcc.js" async type="module"></script>
+          <style>wistia-player[media-id='dzwiyr2dcc']:not(:defined) { background: center / contain no-repeat url('https://fast.wistia.com/embed/medias/dzwiyr2dcc/swatch'); display: block; filter: blur(5px); padding-top:56.25%; }</style>
+          <wistia-player media-id="dzwiyr2dcc" aspect="1.7777777777777777" style="position:absolute; top:0; left:0; width:100%; height:100%;"></wistia-player>
+        </div>
+      </div>
+      <div class="clip-info">
+        <span class="cat">Short commercial video for my family</span>
+        <h3>ក្រួចអាំង</h3>
+        <p> A short video that showcases the beauty of my family work as a Krouy seller in poipet city since 2023. This video came out without planning which represent how fast my brain works to capture moments that show how this business work.</p>
+      </div>
+    </article>
+
+    <article class="clip">
+      <div class="frame" style="border:none; padding:0; position:relative;">
+        <div style="padding:56.25% 0 0 0; position:relative;">
+          <iframe
+            src="https://player.vimeo.com/video/1216604961?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479"
+            frameborder="0"
+            allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            style="position:absolute; top:0; left:0; width:100%; height:100%;"
+            title="Horizon Watches">
+          </iframe>
+        </div>
+      </div>
+      <div class="clip-info">
+        <span class="cat">Interview</span>
+        <h3>Aspriration Competition</h3>
+        <p>6-minute documentary-style interview with a local entrepreneur from my high school With high color grading, sound design, and delivery for broadcast.</p>
+      </div>
+    </article>
+
+    <article class="clip">
+      <div class="frame" style="border:none; padding:0; position:relative;">
+        <div style="padding:56.25% 0 0 0; position:relative;">
+          <iframe
+            src="https://player.vimeo.com/video/1216601983?title=0&amp;byline=0&amp;portrait=0&amp;badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479"
+            title="Phoung Yadane_One Click"
+            frameborder="0"
+            allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            style="position:absolute; top:0; left:0; width:100%; height:100%;"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+      <div class="clip-info">
+        <span class="cat">Awareness short film</span>
+        <h3>Phoung Yadane — One Click</h3>
+        <p>A short video with multiple scenes exploring the impact of a single click on someone's life. This video contains powerful storytelling and emotional depth. Color grading and sound design enhance the narrative which make the story more impactful.</p>
+      </div>
+    </article>
+
+    <article class="clip">
+      <div class="frame" style="border:none; padding:0; position:relative;">
+        <div style="padding:56.25% 0 0 0; position:relative;">
+          <script src="https://fast.wistia.com/player.js" async></script>
+          <script src="https://fast.wistia.com/embed/4n0n7tly6b.js" async type="module"></script>
+          <style>wistia-player[media-id='4n0n7tly6b']:not(:defined) { background: center / contain no-repeat url('https://fast.wistia.com/embed/medias/4n0n7tly6b/swatch'); display: block; filter: blur(5px); padding-top:56.25%; }</style>
+          <wistia-player media-id="4n0n7tly6b" aspect="1.7777777777777777" style="position:absolute; top:0; left:0; width:100%; height:100%;"></wistia-player>
+        </div>
+      </div>
+      <div class="clip-info">
+        <span class="cat">Memory</span>
+        <h3>High School that shape who Am I</h3>
+        <p>A video that got exploded in my facebook page becoause of the storyline i created through this video. This video illustated the power of storytelling in connecting with audiences on a deeper level. especially High school memories.</p>
+      </div>
+    </article>
+
+    <article class="clip">
+      <div class="frame" style="border:none; padding:0; position:relative;">
+        <div style="padding:56.25% 0 0 0; position:relative;">
+          <iframe
+            src="https://www.youtube.com/embed/e5SF2rZbQBk?si=0EMcNryiUweMDEUk&amp;start=23"
+            title="YouTube video player"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            style="position:absolute; top:0; left:0; width:100%; height:100%;"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+      <div class="clip-info">
+        <span class="cat">Showreel</span>
+        <h3>Memories</h3>
+        <p>Your third Vimeo embed placed into the responsive frame.</p>
+      </div>
+    </article>
+    
+
+    <article class="clip">
+      <div class="frame" style="border:none; padding:0; position:relative;">
+        <div style="padding:56.25% 0 0 0; position:relative;">
+          <script src="https://fast.wistia.com/player.js" async></script>
+          <script src="https://fast.wistia.com/embed/w0o9vtk6fl.js" async type="module"></script>
+          <style>wistia-player[media-id='w0o9vtk6fl']:not(:defined) { background: center / contain no-repeat url('https://fast.wistia.com/embed/medias/w0o9vtk6fl/swatch'); display: block; filter: blur(5px); padding-top:56.25%; }</style>
+          <wistia-player media-id="w0o9vtk6fl" aspect="1.7777777777777777" style="position:absolute; top:0; left:0; width:100%; height:100%;"></wistia-player>
+        </div>
+      </div>
+      <div class="clip-info">
+        <span class="cat">Short commercial video for my family</span>
+        <h3>ITM THEME COMPETITION</h3>
+        <p> A short video showcasing the competition poster to promote the event.</p>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-wrap">
+    <div class="headshot">
+    <img src="headshot.jpg" alt="Headshot">
+  </div>
+    <div class="about-body">
+      <p class="eyebrow">ABOUT</p>
+      <h2 style="margin:.6rem 0 1.6rem; font-size:clamp(2rem,4vw,3rem); text-transform:uppercase;">BE NARO</h2>
+      <p>My passion for video editing comes from my belief that a video is not only a combination of images, sounds, and effects. It is a form of storytelling — a way to communicate emotions, experiences, and ideas that words sometimes cannot express. I am especially interested in creating cinematic videos, educational content, and promotional videos because each type of video allows me to explore different ways of connecting with an audience.
+
+      <p>For me, creating a meaningful video is not only about mastering editing techniques or learning new software. A great video begins with creativity, imagination, and the ability to build a story. The process is similar to painting an artwork; every element has a purpose. The storyline, camera movement, sound design, and color grading all work together to create a feeling and identity. Through experimentation, history, culture, and personal experiences, I believe every creator can develop a unique style and voice.
+
+      <p>I see video editing as a way to preserve memories and share perspectives. Every person has their own story, and I want to use videos as a medium to capture those moments. Whether it is a personal journey, an educational message, or a brand’s vision, my goal is to create content that makes people feel something and remember the story behind it.
+
+      <p>In the next three to five years, I envision myself becoming a creative professional who combines my knowledge of Software Development with my passion for filmmaking. I plan to build my career in technology while continuing to develop my skills in video editing and cinematography. I also hope to document my own journey through videos, transforming my experiences, challenges, and achievements into a visual story that I can share with others.
+
+      <p>I consider myself a creative, hardworking, and curious person who is always excited to learn new things. I enjoy exploring new technologies, experimenting with ideas, and improving myself through every project. My journey as a creator is not only about producing videos; it is about discovering new ways to express ideas, connect with people, and tell meaningful stories through visual art.
+
+      <div class="credits">
+        <div class="credits-row"><span class="role">YEARS EDITING</span><span class="tool">2 years and half</span></div>
+        <div class="credits-row"><span class="role">PROJECTS DELIVERED</span><span class="tool">30+</span></div>
+        <div class="credits-row"><span class="role">BASED IN</span><span class="tool">Phnom Penh City, Khan Sen Sok, Street 598</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TOOLS -->
+<section id="tools">
+  <div class="sec-head">
+    <p class="eyebrow">TOOLS &amp; SKILLS</p>
+    <h2>The Toolkit</h2>
+    <p>Software and craft skills used across the projects above.</p>
+  </div>
+  <div class="tools-row">
+    <span class="tool-chip">DaVinci Resolve</span>
+    <span class="tool-chip">CapCut</span>
+    <span class="tool-chip">Color Grading</span>
+    <span class="tool-chip">Sound Design</span>
+    <span class="tool-chip">Motion Graphics</span>
+    <span class="tool-chip">Story Structure</span>
+    <span class="tool-chip">Camera Man</span>
+    <span class="tool-chip">Lighting Technique</span>
+  </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <p class="eyebrow">GET IN TOUCH</p>
+  <h2>Let's cut<br>something together.</h2>
+  <div class="contact-grid">
+    <div class="contact-links">
+      <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank">→ benaro495@gmail.com</a>
+      <a href="tel:+85510359178">→ Phone Number: +85510359178</a>
+      <a href="https://t.me/benaro2005" target="_blank">→ TELEGRAM: @benaro2005</a>
+    </div>
+    <a href="mailto:benaro495@gmail.com" class="btn btn-fill">START A PROJECT</a>
+  </div>
+</section>
+
+<footer>
+  <span>© 2026 BE NARO — EDITOR</span>
+  <span id="clock" class="mono">00:00:00:00</span>
+</footer>
+
+<script>
+  // Timeline nav active state on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navItems = document.querySelectorAll('.tl-item');
+
+  function setActive(){
+    let current = sections[0].id;
+    sections.forEach(sec=>{
+      const rect = sec.getBoundingClientRect();
+      if(rect.top <= 140) current = sec.id;
+    });
+    navItems.forEach(item=>{
+      item.classList.toggle('active', item.getAttribute('href') === '#'+current);
+    });
+  }
+  window.addEventListener('scroll', setActive, {passive:true});
+  setActive();
+
+  // Footer running timecode, purely decorative
+  let frame = 0;
+  function pad(n){ return String(n).padStart(2,'0'); }
+  setInterval(()=>{
+    frame++;
+    const f = frame % 30;
+    const s = Math.floor(frame/30) % 60;
+    const m = Math.floor(frame/1800) % 60;
+    const h = Math.floor(frame/108000);
+    const el = document.getElementById('clock');
+    if(el) el.textContent = `${pad(h)}:${pad(m)}:${pad(s)}:${pad(f)}`;
+  }, 1000/30);
+</script>
+
+<script src="https://player.vimeo.com/api/player.js"></script>
+
+</body>
+</html>
